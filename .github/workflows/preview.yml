@@ -1,0 +1,45 @@
+name: Verified beta preview
+on:
+  workflow_dispatch:
+    inputs:
+      digest:
+        description: SHA256 of the published preview archive
+        type: string
+        required: true
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: beta-pages
+  cancel-in-progress: false
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - name: Check the upstream prerelease and verify the exact preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DIGEST: ${{ inputs.digest }}
+        run: |
+          set -euo pipefail
+          [[ "$DIGEST" =~ ^[0-9a-f]{64}$ ]]
+          repo=styayur/chat-exportable
+          tag=v0.10.0-beta.1
+          asset=chat-exportable-0.10.0-beta.1-preview.tar.gz
+          test "$(gh release view "$tag" -R "$repo" --json isPrerelease --jq .isPrerelease)" = true
+          gh release download "$tag" -R "$repo" -p "$asset" -p SHA256SUMS.txt
+          grep -Fx "$DIGEST  $asset" SHA256SUMS.txt | sha256sum -c -
+          mkdir site
+          tar -xzf "$asset" -C site
+          grep -q '/chat-exportable-beta/' site/index.html
+          grep -q '0.10.0-beta.1' site/index.html
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: publish
+        uses: actions/deploy-pages@v4
