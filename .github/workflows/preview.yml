@@ -1,5 +1,6 @@
 name: Verified RC preview
 on:
+  pull_request:
   workflow_dispatch:
     inputs:
       digest:
@@ -8,22 +9,18 @@ on:
         required: true
 permissions:
   contents: read
-  pages: write
-  id-token: write
 concurrency:
-  group: beta-pages
+  group: beta-pages-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: false
 jobs:
   preview:
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.publish.outputs.page_url }}
     steps:
       - name: Check the upstream prerelease and verify the exact preview
         env:
           GH_TOKEN: ${{ github.token }}
-          DIGEST: ${{ inputs.digest }}
+          DIGEST: ${{ github.event_name == 'pull_request' && '37d20898b28a3fbd7dfdb16be68f1d16706ffbb646fd89702781a5d9255459ae' || inputs.digest }}
         run: |
           set -euo pipefail
           [[ "$DIGEST" =~ ^[0-9a-f]{64}$ ]]
@@ -37,9 +34,19 @@ jobs:
           tar -xzf "$asset" -C site
           grep -q '/chat-exportable-beta/' site/index.html
           grep -q '0.10.0-rc.1' site/index.html
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
         with:
           path: site
+  deploy:
+    needs: preview
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
       - id: publish
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
