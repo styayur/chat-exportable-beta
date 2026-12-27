@@ -34,7 +34,7 @@ jobs:
           tar -xzf "$asset" -C site
           grep -q '/chat-exportable-beta/' site/index.html
           grep -q '0.10.0-rc.1' site/index.html
-      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: site
   deploy:
