@@ -51,7 +51,7 @@ jobs:
           grep -q '0.10.0-rc.1' site/index.html
       - name: Add site-only credits and identify the archive and deployment revision
         run: python3 prepare.py upstream site
-      - uses: styayur/portfolio-governance/actions/build-receipt@78607e42d125af76dce2f88b5925d9794cb28e0a
+      - uses: styayur/pfgav/actions/build-receipt@78607e42d125af76dce2f88b5925d9794cb28e0a
         with:
           directory: site
           inputs: |
