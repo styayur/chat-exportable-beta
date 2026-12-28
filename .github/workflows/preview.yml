@@ -17,6 +17,20 @@ jobs:
     if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: styayur/chat-exportable
+          ref: 6114c3618c203e8cd78a8d5e095b8b84b48545f4
+          path: upstream
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - name: Read production package notices from the archived lock
+        run: npm ci --prefix upstream --omit=dev --ignore-scripts --no-audit
       - name: Check the upstream prerelease and verify the exact preview
         env:
           GH_TOKEN: ${{ github.token }}
@@ -24,6 +38,7 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$DIGEST" =~ ^[0-9a-f]{64}$ ]]
+          test "$DIGEST" = 37d20898b28a3fbd7dfdb16be68f1d16706ffbb646fd89702781a5d9255459ae
           repo=styayur/chat-exportable
           tag=v0.10.0-rc.1
           asset=chat-exportable-0.10.0-rc.1-preview.tar.gz
@@ -34,6 +49,8 @@ jobs:
           tar -xzf "$asset" -C site
           grep -q '/chat-exportable-beta/' site/index.html
           grep -q '0.10.0-rc.1' site/index.html
+      - name: Add site-only credits and identify the archive and deployment revision
+        run: python3 prepare.py upstream site
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
         with:
           path: site
